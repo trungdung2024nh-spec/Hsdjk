@@ -1,0 +1,1038 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Khám phá Việt Nam</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f1f4f8;
+    color: #222;
+}
+
+/* ẢNH ĐẦU TRANG */
+
+.preview {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    width: 100%;
+    height: 300px;
+    background: #e7eef5;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    cursor: zoom-in;
+    transition: height .08s linear;
+}
+
+.preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* NỘI DUNG TRANG */
+
+.content {
+    width: 90%;
+    max-width: 1100px;
+    margin: 30px auto;
+    padding: 25px;
+    background: white;
+    border-radius: 15px;
+    line-height: 1.8;
+}
+
+.content h1 {
+    margin-bottom: 15px;
+    font-size: 30px;
+}
+
+.content h2 {
+    margin: 20px 0 8px;
+}
+
+.content p {
+    font-size: 17px;
+}
+
+/* TOÀN MÀN HÌNH */
+
+.viewer {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(0,0,0,.97);
+    flex-direction: column;
+}
+
+.viewer.active {
+    display: flex;
+}
+
+/* THANH CÔNG CỤ */
+
+.toolbar {
+    height: 55px;
+    flex-shrink: 0;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 15px;
+}
+
+.toolbar button {
+    width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: 8px;
+    background: #333;
+    color: white;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+/* KHU VỰC BẢN ĐỒ */
+
+.viewport {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    touch-action: none;
+}
+
+.map-stage {
+    position: relative;
+    width: min(90vw, 65vh);
+    aspect-ratio: 1200 / 2349;
+    flex-shrink: 0;
+    transform-origin: center center;
+    transition: transform .8s cubic-bezier(.2,.8,.2,1);
+    will-change: transform;
+}
+
+.map-stage img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    user-select: none;
+}
+
+/* Ô ĐỊA ĐIỂM */
+
+.hotspot {
+    position: absolute;
+    width: 6%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border: 2px solid #00d9ff;
+    background: rgba(0,217,255,.3);
+    border-radius: 5px;
+    cursor: pointer;
+    padding: 0;
+    transition: background .2s;
+}
+
+.hotspot:hover {
+    background: rgba(0,217,255,.7);
+}
+
+/* Ô ĐANG ĐƯỢC CHỌN */
+
+.hotspot.selected {
+    background: rgba(255,190,0,.65);
+    border: 3px solid #ffcf35;
+    box-shadow: 0 0 15px #ffcf35;
+}
+
+/* BẢNG THÔNG TIN */
+
+.info {
+    display: none;
+    position: absolute;
+    z-index: 20;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+
+    width: min(90%, 460px);
+    max-height: 86%;
+    overflow-y: auto;
+
+    padding: 24px;
+    border-radius: 17px;
+    background: rgba(255,255,255,.97);
+    color: #222;
+    box-shadow: 0 5px 30px rgba(0,0,0,.5);
+}
+
+.info.active {
+    display: block;
+    animation: appear .3s ease;
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -46%);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, -50%);
+    }
+}
+
+.close-info {
+    position: absolute;
+    right: 12px;
+    top: 8px;
+    border: none;
+    background: transparent;
+    color: #333;
+    font-size: 27px;
+    cursor: pointer;
+}
+
+.location-label {
+    color: #1685d5;
+    font-size: 13px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 7px;
+}
+
+.info h2 {
+    color: #1769aa;
+    margin: 5px 0 14px;
+    padding-right: 25px;
+    font-size: 25px;
+}
+
+.info p {
+    line-height: 1.75;
+    font-size: 15px;
+    margin-bottom: 15px;
+    text-align: justify;
+}
+
+/* ÂM THANH */
+
+.audio-box {
+    background: #edf5fc;
+    padding: 12px;
+    border-radius: 10px;
+    margin: 15px 0;
+}
+
+.audio-status {
+    font-size: 13px;
+    color: #2875ad;
+    margin-bottom: 9px;
+}
+
+.audio-actions button {
+    border: none;
+    border-radius: 8px;
+    padding: 9px 13px;
+    background: #d7eaff;
+    color: #145c9a;
+    cursor: pointer;
+}
+
+/* CHUYỂN ĐỊA ĐIỂM */
+
+.navigation {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.navigation button {
+    padding: 11px 16px;
+    border: none;
+    border-radius: 8px;
+    background: #1685d5;
+    color: white;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.navigation button:disabled {
+    opacity: .4;
+}
+
+#placeNumber {
+    font-size: 13px;
+    color: #777;
+}
+
+/* ĐIỆN THOẠI */
+
+@media (max-width: 600px) {
+    .preview {
+        height: 250px;
+    }
+
+    .content {
+        width: 94%;
+        padding: 18px;
+    }
+
+    .content h1 {
+        font-size: 25px;
+    }
+
+    .content p {
+        font-size: 16px;
+    }
+
+    .info {
+        padding: 20px;
+    }
+
+    .map-stage {
+        width: min(90vw, 65vh);
+    }
+}
+
+@media (min-width: 601px) {
+    .preview {
+        height: 360px;
+    }
+
+    .content {
+        width: 85%;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- ẢNH ĐẦU TRANG -->
+
+<div class="preview" id="preview" onclick="openViewer()">
+    <img src="vietnam-map.svg" alt="Bản đồ Việt Nam">
+</div>
+
+
+<!-- NỘI DUNG BÊN DƯỚI -->
+
+<div class="content">
+
+    <h1>KHÁM PHÁ VIỆT NAM</h1>
+
+    <p>
+        Việt Nam là đất nước có nhiều vùng miền,
+        mỗi địa phương đều mang những nét đặc trưng
+        riêng về địa lý, thiên nhiên, văn hóa và kinh tế.
+    </p>
+
+    <h2>Hành trình khám phá</h2>
+
+    <p>
+        Hãy mở bản đồ phía trên, lựa chọn một địa điểm
+        và bắt đầu hành trình tìm hiểu. Bạn có thể
+        chuyển lần lượt giữa Hà Nội, Khánh Hòa
+        và Đồng Tháp bằng nút Tiếp theo.
+    </p>
+
+    <h2>Ba điểm đến</h2>
+
+    <p>
+        Hà Nội – trung tâm văn hóa và lịch sử.
+        Khánh Hòa – vùng đất biển đảo.
+        Đồng Tháp – vùng đất sen hồng miền Tây.
+    </p>
+
+</div>
+
+
+<!-- CHẾ ĐỘ TOÀN MÀN HÌNH -->
+
+<div class="viewer" id="viewer">
+
+    <div class="toolbar">
+        <button onclick="zoom(1.25)">+</button>
+        <button onclick="zoom(0.8)">−</button>
+        <button onclick="resetView()">⟲</button>
+        <button onclick="closeViewer()">×</button>
+    </div>
+
+    <div class="viewport" id="viewport">
+
+        <div class="map-stage" id="mapStage">
+
+            <img src="vietnam-map.svg" alt="Bản đồ Việt Nam">
+
+            <button
+                class="hotspot"
+                id="hot-hanoi"
+                style="left:48%;top:19%;"
+                onclick="openPlace(event,0)">
+            </button>
+
+            <button
+                class="hotspot"
+                id="hot-khanhhoa"
+                style="left:87%;top:73%;"
+                onclick="openPlace(event,1)">
+            </button>
+
+            <button
+                class="hotspot"
+                id="hot-dongthap"
+                style="left:45%;top:85%;"
+                onclick="openPlace(event,2)">
+            </button>
+
+        </div>
+
+
+        <!-- BẢNG NỘI DUNG -->
+
+        <div class="info" id="info">
+
+            <button class="close-info" onclick="closeInfo(event)">
+                ×
+            </button>
+
+            <div class="location-label" id="regionLabel">
+                Địa điểm 1
+            </div>
+
+            <h2 id="title"></h2>
+
+            <p id="description"></p>
+
+            <div class="audio-box">
+
+                <div class="audio-status" id="audioStatus">
+                    Đang chuẩn bị âm thanh...
+                </div>
+
+                <div class="audio-actions">
+                    <button onclick="replayAudio(event)">
+                        ↻ Phát lại âm thanh
+                    </button>
+                </div>
+
+            </div>
+
+            <div class="navigation">
+
+                <span id="placeNumber">Địa điểm 1/3</span>
+
+                <button id="nextButton" onclick="nextPlace(event)">
+                    Tiếp theo →
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+
+<script>
+
+/* ===========================
+   1. DỮ LIỆU BA ĐỊA ĐIỂM
+=========================== */
+
+const places = [
+
+    {
+        id: "hanoi",
+        name: "Hà Nội",
+        x: 48,
+        y: 19,
+        audio: "audio/hanoi.mp3",
+
+        description: `
+        Hà Nội là thủ đô của nước Cộng hòa xã hội chủ nghĩa
+        Việt Nam, nằm ở khu vực phía Bắc đất nước và thuộc
+        vùng Đồng bằng sông Hồng.
+
+        Đây là trung tâm chính trị, hành chính quốc gia,
+        đồng thời là một trong những trung tâm lớn về
+        văn hóa, giáo dục, khoa học và kinh tế.
+
+        Hà Nội có bề dày lịch sử lâu đời với nhiều công trình
+        và di tích nổi tiếng như Hoàng thành Thăng Long,
+        Văn Miếu – Quốc Tử Giám và khu phố cổ.
+
+        Bên cạnh những giá trị lịch sử, thành phố còn có
+        nhịp sống hiện đại, hệ thống giao thông và các
+        hoạt động thương mại, dịch vụ phát triển.
+
+        Hà Nội cũng nổi tiếng với nền ẩm thực phong phú,
+        những làng nghề truyền thống và nhiều lễ hội
+        mang đậm bản sắc văn hóa Việt Nam.
+        `
+    },
+
+    {
+        id: "khanhhoa",
+        name: "Khánh Hòa",
+        x: 87,
+        y: 73,
+        audio: "audio/khanhhoa.mp3",
+
+        description: `
+        Khánh Hòa nằm ở khu vực duyên hải Nam Trung Bộ,
+        có vị trí quan trọng trong phát triển kinh tế biển
+        và giao lưu giữa các vùng trong cả nước.
+
+        Địa phương được biết đến với đường bờ biển đẹp,
+        nhiều vịnh, đảo và cảnh quan thiên nhiên đặc sắc.
+        Vịnh Nha Trang là một trong những địa danh nổi bật,
+        thu hút đông đảo khách du lịch.
+
+        Khánh Hòa có điều kiện thuận lợi để phát triển
+        du lịch biển, dịch vụ, nuôi trồng và khai thác
+        thủy sản. Biển cũng đóng vai trò quan trọng
+        trong đời sống và hoạt động kinh tế của người dân.
+
+        Ngoài thiên nhiên, nơi đây còn có nhiều giá trị
+        văn hóa và lịch sử. Tháp Bà Ponagar là một công trình
+        kiến trúc tiêu biểu gắn với văn hóa Chăm.
+
+        Với lợi thế về vị trí địa lý và tài nguyên biển,
+        Khánh Hòa có vai trò đáng chú ý trong phát triển
+        kinh tế của khu vực Nam Trung Bộ.
+        `
+    },
+
+    {
+        id: "dongthap",
+        name: "Đồng Tháp",
+        x: 45,
+        y: 85,
+        audio: "audio/dongthap.mp3",
+
+        description: `
+        Đồng Tháp thuộc khu vực Đồng bằng sông Cửu Long,
+        là vùng đất gắn liền với hệ thống sông ngòi,
+        kênh rạch và những cánh đồng rộng lớn.
+
+        Địa phương nổi tiếng với hình ảnh sen hồng,
+        những cánh đồng lúa và cảnh quan thiên nhiên
+        đặc trưng của miền Tây Nam Bộ.
+
+        Nông nghiệp giữ vai trò quan trọng trong đời sống
+        kinh tế của người dân. Đồng Tháp có thế mạnh
+        về trồng lúa, cây ăn quả và nuôi trồng thủy sản.
+
+        Một địa điểm tiêu biểu của vùng là Vườn quốc gia
+        Tràm Chim, nơi có hệ sinh thái đất ngập nước
+        với nhiều loài động thực vật quý giá.
+
+        Bên cạnh phát triển nông nghiệp, Đồng Tháp còn
+        chú trọng du lịch sinh thái, du lịch cộng đồng
+        và bảo tồn những nét văn hóa truyền thống.
+
+        Con người nơi đây được biết đến với sự thân thiện,
+        mộc mạc và những nét sinh hoạt đặc trưng
+        của vùng sông nước miền Tây.
+        `
+    }
+
+];
+
+
+/* ===========================
+   2. CÁC BIẾN CHÍNH
+=========================== */
+
+const viewer = document.getElementById("viewer");
+const preview = document.getElementById("preview");
+const viewport = document.getElementById("viewport");
+const mapStage = document.getElementById("mapStage");
+const info = document.getElementById("info");
+
+const audio = new Audio();
+
+let currentIndex = 0;
+
+let scale = 1;
+let x = 0;
+let y = 0;
+
+
+/* ===========================
+   3. THU NHỎ ẢNH KHI CUỘN
+=========================== */
+
+function updatePreview() {
+
+    const mobile = window.innerWidth <= 600;
+
+    const start = mobile ? 250 : 360;
+    const min = mobile ? 75 : 90;
+
+    const height = Math.max(
+        min,
+        start - window.scrollY * 0.45
+    );
+
+    preview.style.height = height + "px";
+}
+
+window.addEventListener("scroll", updatePreview);
+window.addEventListener("resize", updatePreview);
+
+
+/* ===========================
+   4. MỞ TOÀN MÀN HÌNH
+=========================== */
+
+function openViewer() {
+
+    viewer.classList.add("active");
+
+    resetView();
+
+}
+
+function closeViewer() {
+
+    closeInfo();
+
+    viewer.classList.remove("active");
+
+    stopAudio();
+
+}
+
+
+/* ===========================
+   5. DỪNG ÂM THANH
+=========================== */
+
+function stopAudio() {
+
+    audio.pause();
+    audio.currentTime = 0;
+
+}
+
+
+/* ===========================
+   6. PHÁT ÂM THANH ĐỊA ĐIỂM
+=========================== */
+
+function playPlaceAudio(place) {
+
+    stopAudio();
+
+    audio.src = place.audio;
+
+    document.getElementById("audioStatus").textContent =
+        "Đang phát giới thiệu: " + place.name;
+
+    audio.play().catch(() => {
+
+        document.getElementById("audioStatus").textContent =
+            "Không thể tự phát. Hãy bấm Phát lại âm thanh.";
+
+    });
+
+}
+
+
+/* ===========================
+   7. TỰ ĐỘNG ĐƯA BẢN ĐỒ
+      ĐẾN ĐỊA ĐIỂM ĐƯỢC CHỌN
+=========================== */
+
+function focusPlace(index) {
+
+    const place = places[index];
+
+    const width = mapStage.offsetWidth;
+    const height = mapStage.offsetHeight;
+
+    /* Mức phóng to khi đến địa điểm */
+
+    scale = 2.6;
+
+    /*
+      Tính vị trí để địa điểm nằm giữa màn hình.
+      Tọa độ hotspot dùng phần trăm của bản đồ.
+    */
+
+    const offsetX = (place.x / 100 - 0.5) * width;
+    const offsetY = (place.y / 100 - 0.5) * height;
+
+    x = -offsetX * scale;
+    y = -offsetY * scale;
+
+    updateMap();
+
+}
+
+
+/* ===========================
+   8. CẬP NHẬT BẢN ĐỒ
+=========================== */
+
+function updateMap() {
+
+    mapStage.style.transform =
+        `translate(${x}px, ${y}px) scale(${scale})`;
+
+}
+
+
+/* ===========================
+   9. CHỌN ĐỊA ĐIỂM
+=========================== */
+
+function openPlace(event, index) {
+
+    event.stopPropagation();
+
+    currentIndex = index;
+
+    info.classList.add("active");
+
+    showPlace();
+
+}
+
+
+/* ===========================
+   10. HIỂN THỊ NỘI DUNG
+=========================== */
+
+function showPlace() {
+
+    const place = places[currentIndex];
+
+    document.getElementById("regionLabel").textContent =
+        "ĐỊA ĐIỂM " + (currentIndex + 1);
+
+    document.getElementById("title").textContent =
+        place.name;
+
+    document.getElementById("description").textContent =
+        place.description.trim();
+
+    document.getElementById("placeNumber").textContent =
+        "Địa điểm " + (currentIndex + 1) + "/3";
+
+    const nextButton = document.getElementById("nextButton");
+
+    if (currentIndex === places.length - 1) {
+
+        nextButton.textContent = "Hoàn thành ✓";
+
+    } else {
+
+        nextButton.textContent = "Tiếp theo →";
+
+    }
+
+    /* Đánh dấu ô đang được chọn */
+
+    document.querySelectorAll(".hotspot").forEach(button => {
+        button.classList.remove("selected");
+    });
+
+    document.getElementById("hot-" + place.id)
+        .classList.add("selected");
+
+    /* Tự động phóng bản đồ đến tỉnh */
+
+    focusPlace(currentIndex);
+
+    /* Phát âm thanh của tỉnh */
+
+    playPlaceAudio(place);
+
+}
+
+
+/* ===========================
+   11. CHUYỂN SANG ĐỊA ĐIỂM TIẾP
+=========================== */
+
+function nextPlace(event) {
+
+    event.stopPropagation();
+
+    if (currentIndex < places.length - 1) {
+
+        /* Chuyển sang tỉnh tiếp theo */
+
+        currentIndex++;
+
+        showPlace();
+
+    } else {
+
+        /* Đã đến địa điểm cuối cùng */
+
+        closeInfo();
+
+        resetView();
+
+    }
+
+}
+
+
+/* ===========================
+   12. PHÁT LẠI ÂM THANH
+=========================== */
+
+function replayAudio(event) {
+
+    event.stopPropagation();
+
+    if (!audio.src) return;
+
+    audio.pause();
+    audio.currentTime = 0;
+
+    audio.play().catch(() => {
+
+        document.getElementById("audioStatus").textContent =
+            "Trình duyệt chưa cho phép phát âm thanh.";
+
+    });
+
+}
+
+
+/* ===========================
+   13. ĐÓNG BẢNG
+=========================== */
+
+function closeInfo(event) {
+
+    if (event) event.stopPropagation();
+
+    info.classList.remove("active");
+
+    stopAudio();
+
+    document.querySelectorAll(".hotspot").forEach(button => {
+        button.classList.remove("selected");
+    });
+
+}
+
+
+/* ===========================
+   14. PHÓNG TO / THU NHỎ
+=========================== */
+
+function zoom(amount) {
+
+    scale = Math.max(
+        0.7,
+        Math.min(5, scale * amount)
+    );
+
+    updateMap();
+
+}
+
+function resetView() {
+
+    scale = 1;
+    x = 0;
+    y = 0;
+
+    updateMap();
+
+}
+
+
+/* ===========================
+   15. KÉO BẢN ĐỒ BẰNG CHUỘT
+      VÀ CẢM ỨNG
+=========================== */
+
+let pointers = new Map();
+
+let startX = 0;
+let startY = 0;
+let startDistance = 0;
+let startScale = 1;
+
+function distance(a, b) {
+
+    return Math.hypot(
+        a.x - b.x,
+        a.y - b.y
+    );
+
+}
+
+viewport.addEventListener("pointerdown", e => {
+
+    if (
+        e.target.closest(".hotspot") ||
+        e.target.closest(".info")
+    ) return;
+
+    viewport.setPointerCapture(e.pointerId);
+
+    pointers.set(e.pointerId, {
+        x: e.clientX,
+        y: e.clientY
+    });
+
+    if (pointers.size === 1) {
+
+        startX = e.clientX - x;
+        startY = e.clientY - y;
+
+    }
+
+    if (pointers.size === 2) {
+
+        const pts = [...pointers.values()];
+
+        startDistance = distance(pts[0], pts[1]);
+
+        startScale = scale;
+
+    }
+
+});
+
+
+viewport.addEventListener("pointermove", e => {
+
+    if (!pointers.has(e.pointerId)) return;
+
+    pointers.set(e.pointerId, {
+        x: e.clientX,
+        y: e.clientY
+    });
+
+    if (pointers.size === 1) {
+
+        x = e.clientX - startX;
+        y = e.clientY - startY;
+
+        updateMap();
+
+    }
+
+    if (pointers.size === 2) {
+
+        const pts = [...pointers.values()];
+
+        const currentDistance =
+            distance(pts[0], pts[1]);
+
+        if (startDistance > 0) {
+
+            scale = Math.max(
+                0.7,
+                Math.min(
+                    5,
+                    startScale *
+                    currentDistance / startDistance
+                )
+            );
+
+            updateMap();
+
+        }
+
+    }
+
+});
+
+
+function releasePointer(e) {
+
+    pointers.delete(e.pointerId);
+
+    if (pointers.size === 1) {
+
+        const p = [...pointers.values()][0];
+
+        startX = p.x - x;
+        startY = p.y - y;
+
+    }
+
+    if (pointers.size === 0) {
+
+        startDistance = 0;
+
+    }
+
+}
+
+viewport.addEventListener("pointerup", releasePointer);
+viewport.addEventListener("pointercancel", releasePointer);
+
+
+/* ===========================
+   16. PHÓNG TO BẰNG LĂN CHUỘT
+=========================== */
+
+viewport.addEventListener("wheel", e => {
+
+    e.preventDefault();
+
+    zoom(e.deltaY < 0 ? 1.1 : 0.9);
+
+}, { passive: false });
+
+
+/* ===========================
+   17. PHÍM ESC
+=========================== */
+
+document.addEventListener("keydown", e => {
+
+    if (e.key === "Escape") {
+
+        if (info.classList.contains("active")) {
+
+            closeInfo();
+
+        } else {
+
+            closeViewer();
+
+        }
+
+    }
+
+});
+
+</script>
+
+</body>
+</html>
